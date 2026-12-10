@@ -65,7 +65,7 @@ The npm package `burstsmith` is an MCP server with nine tools: the agent reads t
 a work folder.
 
 ```bash
-claude mcp add burstsmith -- npx -y burstsmith@1.0.0 --work ~/games
+claude mcp add burstsmith -- npx -y burstsmith@1.0.1 --work ~/games
 ```
 
 Other clients (Codex, Cursor, Claude Desktop, Hermes) and the tool list: [mcp/README.md](mcp/README.md).

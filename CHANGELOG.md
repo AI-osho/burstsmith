@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.1 — 2026-12-10
+
+- MCP: `bs_measure` starts Godot and python directly instead of going through the `bin/burstsmith` shell script
+  (no shell between the server and the measuring tools; reported by CodeQL). A background colour for a 3D build is
+  refused up front. The end-to-end test now builds and measures a 3D set too.
+- LICENSE holds the plain MIT text so GitHub recognises it (the font keeps its own licence in `app/fonts`).
+
 ## 1.0.0 — 2026-12-10
 
 First public release.

@@ -5,6 +5,7 @@ import { AppHolder } from "../src/app.js";
 import { findGodot, parseConfig } from "../src/config.js";
 import { pythonCandidates, pythonStatus } from "../src/measure.js";
 import { makeRunner } from "../src/runner.js";
+import { SERVER_VERSION } from "../src/version.js";
 import { tempWork } from "./helpers.js";
 
 describe("config", () => {
@@ -109,7 +110,7 @@ describe("bundled app", () => {
     expect(runs).toHaveLength(1);
     expect(runs[0]?.slice(0, 2)).toEqual(["/g", "--headless"]);
     expect(existsSync(join(cache, "project.godot"))).toBe(true);
-    expect(readFileSync(join(cache, ".burstsmith-ready"), "utf8")).toContain("1.0.0");
+    expect(readFileSync(join(cache, ".burstsmith-ready"), "utf8")).toContain(SERVER_VERSION);
     expect(holder.describe().prepared).toBe(true);
   });
 

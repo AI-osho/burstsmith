@@ -61,7 +61,7 @@ npm パッケージ `burstsmith` は、9つのツールを持つ MCP サーバ�
 候補を画像で見て**選び、ゲームに書き出します。読み書きは作業フォルダーの中だけです。
 
 ```bash
-claude mcp add burstsmith -- npx -y burstsmith@1.0.0 --work ~/games
+claude mcp add burstsmith -- npx -y burstsmith@1.0.1 --work ~/games
 ```
 
 ほかのクライアント（Codex、Cursor、Claude Desktop、Hermes）とツールの一覧：[mcp/README.ja.md](mcp/README.ja.md)。

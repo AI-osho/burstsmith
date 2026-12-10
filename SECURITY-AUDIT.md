@@ -1,7 +1,7 @@
-# Security audit — 1.0.0 (first public release)
+# Security audit — 1.0.0 and 1.0.1 (first public release)
 
-Date: 2026-12-10. Scope: this repository as first published (one initial commit) and the npm package `burstsmith`
-1.0.0 built from it (`npm pack` in `mcp/`).
+Date: 2026-12-10. Scope: this repository as first published and the npm package `burstsmith` built from it
+(`npm pack` in `mcp/`): 1.0.0, and 1.0.1 which fixes the CodeQL finding below.
 
 ## What was checked
 
@@ -24,7 +24,7 @@ Date: 2026-12-10. Scope: this repository as first published (one initial commit)
   test fail).
 - **Overwrites**: `bs_new_set` needs a new path, `bs_measure` a new folder. `bs_build` removes only files listed in the
   folder's earlier `burstsmith.json`, skipping `..`, absolute paths and links.
-- **Execution**: Godot and `bin/burstsmith` are started with argument arrays (no shell). Only BurstSmith's scripts run
+- **Execution**: Godot and python are started with argument arrays (no shell). Only BurstSmith's scripts run
   (`cli.gd`, `tools/preview.gd`, `tools/measure*.gd`); set files are JSON data validated by `FxSet` (names
   `^[a-z0-9][a-z0-9_-]{0,47}$`, colours normalised to `#RRGGBB`, numbers clamped to ranges), so no set value is
   written into generated code. `bs_measure` copies the build (without links) into a temporary project; the game's own
@@ -33,6 +33,15 @@ Date: 2026-12-10. Scope: this repository as first published (one initial commit)
   64 KB, result 8 MB, picture 16 MB; every Godot run has a timeout (headless calls 180 s by default, previews +60 s,
   measuring 30 min) and is killed when it is exceeded.
 - **No network**: the server uses stdio only and makes no outgoing connections.
+
+## CodeQL finding fixed in 1.0.1
+
+After the repository became public, CodeQL default setup reported `js/shell-command-injection-from-environment`
+(warning) at `mcp/src/runner.ts`: in 1.0.0 `bs_measure` ran `bin/burstsmith measure` through `/bin/bash`, with
+work-folder paths as arguments. The script used its arguments only in quoted form, so no path was evaluated as a
+command, but a shell sat between the server and Godot. 1.0.1 starts Godot (`tools/measure*.gd`) and python
+(`tools/analyze*.py`) directly with argument arrays, refuses a background for 3D builds up front, and the end-to-end
+test now measures a 3D build as well.
 
 ## Residual risks (not fixed, documented in SECURITY.md)
 
@@ -46,8 +55,10 @@ Date: 2026-12-10. Scope: this repository as first published (one initial commit)
 
 - GDScript unit tests: 60 passed, 0 failed.
 - App end-to-end (real window): `E2E PASS checks=178 failures=0 engine_errors=0`.
-- MCP unit tests: 23 passed; MCP end-to-end with real Godot: 4 passed with this repository and 4 passed with the
-  bundled copy that ships in the package.
+- MCP unit tests: 23 passed; MCP end-to-end with real Godot (2D and 3D building, previews, measuring): 4 passed
+  with this repository and 4 passed with the bundled copy that ships in the package; the same on Linux in CI.
+- The released tarball installed into an empty folder and started with `PATH=/usr/bin:/bin`: status, the first call
+  (preparing the bundled project, 3.3 s) and a preview work.
 - A trial by an AI agent using only the MCP tools: it built a 9-effect set for a 48 px platformer character, previewed
   every effect, picked candidates with reasons and built them; all 10 built scenes load without errors in a fresh
   project. The trial found three problems that were fixed before release (python with Pillow not found when the

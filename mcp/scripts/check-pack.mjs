@@ -18,7 +18,6 @@ const must = [
   "godot/tools/preview.gd",
   "godot/tools/measure.gd",
   "godot/tools/analyze.py",
-  "godot/bin/burstsmith",
   "godot/app/main.tscn",
   "godot/app/fonts/LICENSE.txt",
   "godot/fx/lib/exporter.gd",

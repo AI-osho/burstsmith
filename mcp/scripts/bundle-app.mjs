@@ -16,7 +16,6 @@ const INCLUDE = [
   "app",
   "fx",
   "stage",
-  "bin/burstsmith",
   "tools/preview.gd",
   "tools/preview.gd.uid",
   "tools/measure.gd",

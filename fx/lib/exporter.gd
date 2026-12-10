@@ -11,7 +11,7 @@ const Recipes := preload("res://fx/lib/recipes.gd")
 const FxSet := preload("res://fx/lib/fx_set.gd")
 
 const GENERATOR := "BurstSmith"
-const VERSION := "1.0.0"
+const VERSION := "1.0.1"
 const MANIFEST := "burstsmith.json"
 const SHARED := "_burstsmith"
 const CANDIDATES := "_candidates"

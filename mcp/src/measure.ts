@@ -54,7 +54,7 @@ export async function pythonStatus(
 
 /**
  * Measures a BurstSmith build without running the game's own code: the build folder is copied into a private
- * temporary Godot project, imported there, then played by BurstSmith's measure tool (bin/burstsmith measure) in a
+ * temporary Godot project, imported there, then played by BurstSmith's measure tool (tools/measure.gd, as `bin/burstsmith measure` does) in a
  * small window. The report, contact sheets and (optionally) videos go into the new `out` folder.
  */
 export async function measure(
@@ -89,19 +89,37 @@ export async function measure(
     const imp = await run(ctx.godot, ["--headless", "--path", tmp, "--import"], 300_000);
     if (imp.spawnError) throw new ToolError("GODOT_NOT_FOUND", `Godot could not be started (${imp.spawnError})`, "Call bs_status.");
     if (imp.timedOut) throw new ToolError("TIMEOUT", "importing the build took longer than 300 s");
+    // 3D builds (style target "3d" in the manifest) are measured in a 3D arena
+    const is3d = readFileSync(join(src, "burstsmith.json"), "utf8").includes('"target": "3d"');
+    if (is3d && req.background) {
+      throw new ToolError("INVALID_VALUE", "background is for 2D builds; 3D builds are measured at night and in daylight");
+    }
     mkdirSync(req.out);
-    const argv = [join(ctx.app, "bin", "burstsmith"), "measure", tmp, `res://${rel}`, `--out=${req.out}`];
+    // the same steps as `bin/burstsmith measure`, with Godot and python started directly (no shell)
+    const argv = [
+      "--path", tmp, "--position", "0,0", "--resolution", "64x64", "--fixed-fps", "60", "--disable-vsync",
+      "-s", join(ctx.app, "tools", is3d ? "measure3d.gd" : "measure.gd"),
+      "--", `--manifest=res://${rel}/burstsmith.json`, `--out=${req.out}`, `--app=${ctx.app}`,
+    ];
     if (req.candidates) argv.push("--candidates");
     if (req.video) argv.push("--video");
     if (req.only.length > 0) argv.push(`--only=${req.only.join(",")}`);
     if (req.background) argv.push(`--background=${req.background}`);
     const path = [dirname(py.path), process.env.PATH ?? "", "/opt/homebrew/bin", "/usr/local/bin"].filter(Boolean).join(delimiter);
-    const env = { ...process.env, GODOT: ctx.godot, PYTHON: py.path, PATH: path };
-    const m = await withFocusKept(() => run("/bin/bash", argv, 1_800_000, env));
-    if (m.timedOut) throw new ToolError("TIMEOUT", "measuring took longer than 30 minutes", "Measure fewer effects with only.");
-    const line = m.log.split("\n").reverse().find((l) => l.startsWith("BURSTSMITH "));
+    const env = { ...process.env, PATH: path };
+    const g = await withFocusKept(() => run(ctx.godot, argv, 1_800_000, env));
+    if (g.spawnError) throw new ToolError("GODOT_NOT_FOUND", `Godot could not be started (${g.spawnError})`, "Call bs_status.");
+    if (g.timedOut) throw new ToolError("TIMEOUT", "measuring took longer than 30 minutes", "Measure fewer effects with only.");
+    const refused = g.log.split("\n").find((l) => l.startsWith('BURSTSMITH {"ok":false') || l.startsWith('BURSTSMITH {"ok": false'));
+    if (refused) throw new ToolError("MEASURE_FAILED", String((JSON.parse(refused.slice(11)) as { error?: string }).error ?? "measuring failed"));
+    if (g.code !== 0 || !existsSync(join(req.out, is3d ? "measure3d.json" : "measure.json"))) {
+      const errors = g.log.split("\n").filter((l) => /SCRIPT ERROR|ERROR/.test(l)).slice(0, 3).join("\n");
+      throw new ToolError("MEASURE_FAILED", `measuring failed (exit ${g.code})${errors ? `:\n${errors}` : ""}`);
+    }
+    const a = await run(py.path, [join(ctx.app, "tools", is3d ? "analyze3d.py" : "analyze.py"), req.out], 600_000, env);
+    const line = a.log.split("\n").reverse().find((l) => l.startsWith("BURSTSMITH "));
     if (!line) {
-      throw new ToolError("MEASURE_FAILED", `measuring stopped without a report:\n${m.log.trim().split("\n").slice(-6).join("\n")}`);
+      throw new ToolError("MEASURE_FAILED", `the analysis stopped without a report:\n${a.log.trim().split("\n").slice(-6).join("\n")}`);
     }
     const report = JSON.parse(line.slice("BURSTSMITH ".length)) as Record<string, unknown>;
     if (report.ok === false) throw new ToolError("MEASURE_FAILED", String(report.error ?? "measuring failed"));

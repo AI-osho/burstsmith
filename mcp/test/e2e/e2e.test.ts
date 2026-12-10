@@ -105,12 +105,28 @@ describe(`a set from nothing to a built and measured game folder (${APP === "bun
     expect(existsSync(join(work, "measure", "report.md"))).toBe(true);
   }, 900_000);
 
-  it("previews a 3D effect from an inline set", async () => {
+  it("previews a 3D effect from an inline set, then builds and measures a 3D set", async () => {
     const prev = await call("bs_preview", {
       set: { style: { preset: "arcane", target: "3d" }, effects: [{ name: "c", kind: "charge", candidates: 1 }] },
       columns: 4,
     });
     expect(prev.images).toBe(1);
     expect(prev.data.target).toBe("3d");
-  }, 300_000);
+    const set3d = join(work, "fx3d.json");
+    await call("bs_new_set", { path: set3d, preset: "holy", target: "3d" });
+    await call("bs_edit", { path: set3d, ops: [{ op: "add_effect", kind: "levelup", values: { candidates: 1 } }] });
+    const game3d = join(work, "game3d");
+    mkdirSync(game3d);
+    writeFileSync(join(game3d, "project.godot"), 'config_version=5\n\n[application]\nconfig/name="Game 3D"\n');
+    await call("bs_build", { path: set3d, project: game3d });
+    const refused = (await client.callTool(
+      { name: "bs_measure", arguments: { project: game3d, out: join(work, "m3d_bad"), background: "#203040" } },
+      undefined,
+      { timeout: 900_000 },
+    )) as CallToolResult;
+    expect(refused.isError).toBe(true);
+    const m = await call("bs_measure", { project: game3d, out: join(work, "m3d"), images: 1 });
+    expect(m.images).toBe(1);
+    expect(existsSync(join(work, "m3d", "report.md"))).toBe(true);
+  }, 900_000);
 });

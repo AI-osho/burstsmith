@@ -22,18 +22,18 @@ folder that holds them).
 
 ```bash
 # Claude Code (from your game's folder)
-claude mcp add burstsmith -- npx -y burstsmith@1.0.0 --work ~/games
+claude mcp add burstsmith -- npx -y burstsmith@1.0.1 --work ~/games
 
 # Codex: ~/.codex/config.toml
 [mcp_servers.burstsmith]
 command = "npx"
-args = ["-y", "burstsmith@1.0.0", "--work", "/Users/you/games"]
+args = ["-y", "burstsmith@1.0.1", "--work", "/Users/you/games"]
 
 # Hermes
-hermes mcp add burstsmith --command npx --args -y burstsmith@1.0.0 --work /Users/you/games
+hermes mcp add burstsmith --command npx --args -y burstsmith@1.0.1 --work /Users/you/games
 
 # Cursor / Claude Desktop
-{"mcpServers": {"burstsmith": {"command": "npx", "args": ["-y", "burstsmith@1.0.0", "--work", "/Users/you/games"]}}}
+{"mcpServers": {"burstsmith": {"command": "npx", "args": ["-y", "burstsmith@1.0.1", "--work", "/Users/you/games"]}}}
 ```
 
 Options: `--work <folder>` (default `~/burstsmith-work`), `--godot <path>`, `--timeout <seconds>` (default 180),
