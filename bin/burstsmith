@@ -1,0 +1,82 @@
+#!/bin/bash
+# BurstSmith command line.
+#   burstsmith check   <set.json>                                       check a set file, list what each effect contains
+#   burstsmith build   <set.json> <godot project dir> <res://folder>    build the set into that folder (new, empty, or an earlier build)
+#   burstsmith measure <godot project dir> <res://folder> [--candidates] [--video] [--only=a,b] [--out=<dir>]
+#                      [--background=<#RRGGBB | image>] [--keep-frames]      (3D builds: no --background)
+#   burstsmith app                                                     open the BurstSmith app (pick, fine-tune, export)
+# build runs headless. measure opens a small window for a while (Godot cannot draw headless), plays every effect,
+# then writes report.md / report.json, contact sheets and (with --video) MP4s; the previously active app is
+# brought back afterwards. Every command prints one line "BURSTSMITH <json>".
+set -euo pipefail
+APP="$(cd "$(dirname "$0")/.." && pwd)"
+if [ -z "${GODOT:-}" ]; then
+  if command -v godot >/dev/null; then GODOT=godot
+  elif [ -x /Applications/Godot.app/Contents/MacOS/Godot ]; then GODOT=/Applications/Godot.app/Contents/MacOS/Godot
+  else GODOT=godot; fi
+fi
+abs() { (cd "$(dirname "$1")" && printf '%s/%s' "$(pwd)" "$(basename "$1")"); }
+bound() { local secs=$1; shift; if command -v timeout >/dev/null; then timeout "$secs" "$@"; else perl -e 'alarm shift; exec @ARGV' "$secs" "$@"; fi; }
+cmd="${1:-}"
+case "$cmd" in
+  app)
+    exec "$GODOT" --path "$APP" ;;
+  check)
+    [ $# -eq 2 ] || { sed -n '2,4p' "$0"; exit 2; }
+    bound 120 "$GODOT" --headless --path "$APP" -s res://cli.gd -- check --set="$(abs "$2")" 2>/dev/null | grep '^BURSTSMITH ' ;;
+  build)
+    [ $# -eq 4 ] || { sed -n '2,4p' "$0"; exit 2; }
+    proj="$(cd "$3" && pwd)"; res="${4%/}"
+    [ -f "$proj/project.godot" ] || { echo 'BURSTSMITH {"ok": false, "error": "No project.godot in that folder."}'; exit 1; }
+    rel="${res#res://}"
+    bound 600 "$GODOT" --headless --path "$APP" -s res://cli.gd -- build --set="$(abs "$2")" --out="$proj/$rel" --res="$res" 2>/dev/null | grep '^BURSTSMITH ' ;;
+  measure)
+    [ $# -ge 3 ] || { sed -n '2,6p' "$0"; exit 2; }
+    proj="$(cd "$2" && pwd)"; res="${3%/}"; shift 3
+    out="${TMPDIR:-/tmp}/burstsmith-measure/$(basename "$res")"
+    extra=()
+    keep=""
+    for a in "$@"; do
+      case "$a" in
+        --out=*) out="${a#--out=}" ;;
+        --keep-frames) keep="--keep-frames" ;;
+        --candidates|--video|--only=*) extra+=("$a") ;;
+        --background=*)
+          v="${a#--background=}"
+          case "$v" in
+            "#"*|res://*|/*) ;;
+            *) [ -f "$v" ] && v="$(cd "$(dirname "$v")" && pwd)/$(basename "$v")" ;;
+          esac
+          extra+=("--background=$v") ;;
+        *) echo "BURSTSMITH {\"ok\": false, \"error\": \"Unknown measure option: $a\"}"; exit 2 ;;
+      esac
+    done
+    mkdir -p "$out"; out="$(cd "$out" && pwd)"
+    find "$out" -mindepth 1 -maxdepth 1 \( -name '*.png' -o -name '*.mp4' -o -name 'report.*' -o -name 'measure.json' -o -name 'measure3d.json' \) -delete
+    # 3D builds (style.target "3d" in the manifest) are measured in a 3D arena: sheets, videos and frame times
+    is3d=""
+    grep -q '"target": "3d"' "$proj/${res#res://}/burstsmith.json" 2>/dev/null && is3d=1
+    script="$APP/tools/measure.gd"; result="measure.json"; analyze="$APP/tools/analyze.py"
+    if [ -n "$is3d" ]; then
+      script="$APP/tools/measure3d.gd"; result="measure3d.json"; analyze="$APP/tools/analyze3d.py"
+      for a in ${extra[@]+"${extra[@]}"}; do
+        case "$a" in --background=*) echo 'BURSTSMITH {"ok": false, "error": "--background is for 2D builds; 3D builds are measured in a 3D arena at night and in daylight."}'; exit 2 ;; esac
+      done
+    fi
+    prev="$(osascript -e 'tell application "System Events" to get name of first application process whose frontmost is true' 2>/dev/null || true)"
+    log="$out/godot.log"
+    set +e
+    bound 1800 "$GODOT" --path "$proj" --position 0,0 --resolution 64x64 --fixed-fps 60 --disable-vsync \
+      -s "$script" -- --manifest="$res/burstsmith.json" --out="$out" --app="$APP" ${extra[@]+"${extra[@]}"} > "$log" 2>&1
+    rc=$?
+    set -e
+    if [ -n "$prev" ]; then osascript -e "tell application \"$prev\" to activate" >/dev/null 2>&1 || true; fi
+    if grep -q '^BURSTSMITH {"ok":false' "$log"; then grep '^BURSTSMITH ' "$log"; exit 1; fi
+    if [ $rc -ne 0 ] || [ ! -f "$out/$result" ]; then
+      err="$(grep -E 'SCRIPT ERROR|ERROR' "$log" | head -3 | tr '"' "'" | tr '\n' ' ')"
+      echo "BURSTSMITH {\"ok\": false, \"error\": \"Measuring failed (exit $rc). $err See $log\"}"; exit 1
+    fi
+    "${PYTHON:-python3}" "$analyze" "$out" $keep | grep '^BURSTSMITH ' ;;
+  *)
+    sed -n '2,9p' "$0"; exit 2 ;;
+esac

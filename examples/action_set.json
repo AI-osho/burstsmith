@@ -1,0 +1,67 @@
+{
+  "style": {
+    "preset": "ember",
+    "name": "ember action"
+  },
+  "effects": [
+    {
+      "name": "hit_light",
+      "kind": "hit",
+      "strength": "light"
+    },
+    {
+      "name": "hit_heavy",
+      "kind": "hit",
+      "strength": "heavy"
+    },
+    {
+      "name": "guard",
+      "kind": "guard",
+      "strength": 2,
+      "direction_deg": 180
+    },
+    {
+      "name": "explosion_medium",
+      "kind": "explosion",
+      "strength": 2
+    },
+    {
+      "name": "explosion_air",
+      "kind": "explosion",
+      "strength": 1,
+      "airborne": true
+    },
+    {
+      "name": "pickup_gem",
+      "kind": "pickup",
+      "strength": 2
+    },
+    {
+      "name": "land_heavy",
+      "kind": "land",
+      "strength": 3
+    },
+    {
+      "name": "slash",
+      "kind": "slash",
+      "strength": 2,
+      "candidates": 4,
+      "pick": 2
+    },
+    {
+      "name": "slash_left",
+      "kind": "slash",
+      "strength": 2,
+      "swing_from_deg": -37,
+      "swing_to_deg": -177,
+      "candidates": 1
+    },
+    {
+      "name": "hit_left",
+      "kind": "hit",
+      "strength": 2,
+      "direction_deg": 180,
+      "candidates": 1
+    }
+  ]
+}

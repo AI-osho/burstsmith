@@ -1,0 +1,10 @@
+.godot/
+/out/
+/release/
+mcp/node_modules/
+mcp/dist/
+mcp/godot/
+*.tgz
+__pycache__/
+*.pyc
+.DS_Store

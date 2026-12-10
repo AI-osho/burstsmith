@@ -1,0 +1,54 @@
+{
+  "name": "burstsmith",
+  "version": "1.0.0",
+  "description": "MCP server for BurstSmith: high-quality 2D and 3D effects for Godot 4, made, previewed and built by an AI agent.",
+  "license": "MIT",
+  "author": "OSHO",
+  "type": "module",
+  "bin": {
+    "burstsmith-mcp": "dist/index.js"
+  },
+  "files": [
+    "dist",
+    "godot",
+    "README.ja.md"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --exclude 'test/e2e/**'",
+    "test:e2e": "vitest run test/e2e --maxWorkers=1",
+    "bundle-app": "node scripts/bundle-app.mjs",
+    "prepack": "npm run build && npm run bundle-app",
+    "check-pack": "node scripts/check-pack.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  },
+  "keywords": [
+    "mcp",
+    "godot",
+    "vfx",
+    "effects",
+    "particles",
+    "gamedev"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AI-osho/burstsmith.git",
+    "directory": "mcp"
+  },
+  "homepage": "https://github.com/AI-osho/burstsmith#readme",
+  "bugs": {
+    "url": "https://github.com/AI-osho/burstsmith/issues"
+  }
+}
